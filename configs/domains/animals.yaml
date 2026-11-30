@@ -1,0 +1,8 @@
+domain: animals
+fps: 30
+coordinate_unit: pixels
+classes:
+  - animal
+detector:
+  name: replace_with_your_detector
+  weights: models/animals/weights.pt

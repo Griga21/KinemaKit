@@ -1,0 +1,8 @@
+domain: generic
+fps: 30
+coordinate_unit: pixels
+classes:
+  - object
+detector:
+  name: replace_with_your_detector
+  weights: models/generic/weights.pt

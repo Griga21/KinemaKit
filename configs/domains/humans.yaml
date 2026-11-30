@@ -1,0 +1,8 @@
+domain: humans
+fps: 30
+coordinate_unit: pixels
+classes:
+  - person
+detector:
+  name: replace_with_your_detector
+  weights: models/humans/weights.pt
