@@ -1,0 +1,10 @@
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$env:PYTHONPATH = Join-Path $projectRoot 'src'
+Push-Location $projectRoot
+try {
+    python -m kinemakit.gui
+}
+finally {
+    Pop-Location
+}

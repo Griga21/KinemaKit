@@ -1,0 +1,16 @@
+{
+  "rtmpose": {
+    "display_name": "RTMPose",
+    "family": "RTMPose",
+    "strength": "Быстрый инференс: подходит для видео в реальном времени и больших наборов роликов.",
+    "weights": "models/rtmpose/weights.pth",
+    "expected_input": "Кадры или bounding box объекта от детектора"
+  },
+  "vitpose": {
+    "display_name": "ViTPose",
+    "family": "ViTPose",
+    "strength": "Высокая точность позы: подходит для контрольного анализа и сложных сцен.",
+    "weights": "models/vitpose/weights.pth",
+    "expected_input": "Кадры или bounding box объекта от детектора"
+  }
+}

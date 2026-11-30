@@ -5,9 +5,29 @@ import json
 from pathlib import Path
 
 import pandas as pd
-import yaml
 
 REQUIRED_COLUMNS = {"frame", "track_id", "class", "x", "y", "width", "height", "confidence"}
+
+
+def load_domain_config(config_path: Path) -> dict[str, str]:
+    """Читает нужные для конвейера простые поля YAML без внешней библиотеки.
+
+    Конфиги предметных областей намеренно остаются человекочитаемыми YAML,
+    но их базовые параметры не должны требовать PyYAML для запуска программы.
+    """
+    config: dict[str, str] = {}
+    for line in config_path.read_text(encoding="utf-8").splitlines():
+        if not line or line[0].isspace() or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        value = value.strip().strip('"').strip("'")
+        if value:
+            config[key.strip()] = value
+    required = {"domain", "fps", "coordinate_unit"}
+    missing = required - config.keys()
+    if missing:
+        raise ValueError(f"В конфигурации отсутствуют поля: {', '.join(sorted(missing))}")
+    return config
 
 
 def make_demo_data() -> pd.DataFrame:
@@ -71,6 +91,25 @@ def build_model(features: pd.DataFrame, domain: str, unit: str) -> dict:
     }
 
 
+def run_csv_analysis(input_csv: Path, domain: str, root: Path | None = None, output_dir: Path | None = None) -> Path:
+    """Выполняет общий конвейер и возвращает папку с результатами.
+
+    Функция используется и командной строкой, и графическим интерфейсом.
+    """
+    root = root or Path(__file__).resolve().parents[2]
+    config_path = root / "configs" / "domains" / f"{domain}.yaml"
+    config = load_domain_config(config_path)
+    detections = pd.read_csv(input_csv)
+    clean = validate_and_normalize(detections, float(config["fps"]))
+    features = extract_features(clean)
+    output_dir = output_dir or root / "outputs" / domain
+    output_dir.mkdir(parents=True, exist_ok=True)
+    features.to_csv(output_dir / "trajectory_features.csv", index=False)
+    model = build_model(features, config["domain"], config["coordinate_unit"])
+    (output_dir / "model.json").write_text(json.dumps(model, ensure_ascii=False, indent=2), encoding="utf-8")
+    return output_dir
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Универсальный анализ треков: CSV → признаки → модель")
     parser.add_argument("--domain", default="generic", choices=["humans", "animals", "generic"])
@@ -81,16 +120,12 @@ def main() -> None:
         parser.error("укажите --input-csv или --demo")
 
     root = Path(__file__).resolve().parents[2]
-    config_path = root / "configs" / "domains" / f"{args.domain}.yaml"
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    detections = make_demo_data() if args.demo else pd.read_csv(args.input_csv)
-    clean = validate_and_normalize(detections, float(config["fps"]))
-    features = extract_features(clean)
-    output_dir = root / "outputs" / args.domain
-    output_dir.mkdir(parents=True, exist_ok=True)
-    features.to_csv(output_dir / "trajectory_features.csv", index=False)
-    model = build_model(features, config["domain"], config["coordinate_unit"])
-    (output_dir / "model.json").write_text(json.dumps(model, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.demo:
+        demo_path = root / "data" / "interim" / "demo_detections.csv"
+        demo_path.parent.mkdir(parents=True, exist_ok=True)
+        make_demo_data().to_csv(demo_path, index=False)
+        args.input_csv = demo_path
+    output_dir = run_csv_analysis(args.input_csv, args.domain, root)
     print(f"Готово: {output_dir}")
 
 

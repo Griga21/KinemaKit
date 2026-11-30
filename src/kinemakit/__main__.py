@@ -1,3 +1,3 @@
-from .pipeline import main
+from kinemakit.pipeline import main
 
 main()
